@@ -7,6 +7,7 @@ generator loss — steers it towards the *damaged* state it has never seen.
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue.svg)](pyproject.toml)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c.svg)](https://pytorch.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Paper](https://img.shields.io/badge/SHM%202026-10.1177%2F14759217251377871-orange.svg)](https://doi.org/10.1177/14759217251377871)
 [![Data: OGW](https://img.shields.io/badge/data-Open%20Guided%20Waves-lightgrey.svg)](https://openguidedwaves.de)
 
 <p align="center">
@@ -150,7 +151,7 @@ pip install -e ".[legacy]"         # optional: TensorFlow, only to read the orig
 ```
 
 Pretrained weights (`kegan_pcc.npz`, `kegan_tof.npz`, `kegan_phase1_tof.npz`) are distributed as
-release assets; put them in `./weights` or point `$KEGAN_WEIGHTS_DIR` to them.
+[release assets](https://github.com/abbassi95/ke-gan/releases/latest); put them in `./weights` or point `$KEGAN_WEIGHTS_DIR` to them.
 The OGW measurements are not redistributed — see [docs/DATA.md](docs/DATA.md).
 
 ## Quick start
@@ -207,10 +208,30 @@ documented in [docs/reproduction_notes.md](docs/reproduction_notes.md).
 
 ## Citation
 
-If you use this code, please cite:
+If you use this code, please cite the paper:
+
+> A. Abbassi, N. Römgens, T. Grießmann, R. Rolfes. **Simulation of damage-induced wave propagation in
+> composites using knowledge-embedded generative adversarial networks for structural health monitoring.**
+> *Structural Health Monitoring* 25(6), 4397–4419, 2026. <https://doi.org/10.1177/14759217251377871>
 
 ```bibtex
-@phdthesis{abbassi2025kegan,
+@article{abbassi2026kegan,
+  author  = {Abbassi, Abderrahim and R{\"o}mgens, Niklas and Grie{\ss}mann, Tanja and Rolfes, Raimund},
+  title   = {Simulation of damage-induced wave propagation in composites using knowledge-embedded
+             generative adversarial networks for structural health monitoring},
+  journal = {Structural Health Monitoring},
+  volume  = {25},
+  number  = {6},
+  pages   = {4397--4419},
+  year    = {2026},
+  doi     = {10.1177/14759217251377871}
+}
+```
+
+The method is also described in detail in the doctoral thesis:
+
+```bibtex
+@phdthesis{abbassi2025thesis,
   author = {Abbassi, Abderrahim},
   title  = {Unsupervised damage localization in composite materials using domain adaptation and
             knowledge-embedded generative adversarial network for data generation},
@@ -219,7 +240,7 @@ If you use this code, please cite:
 }
 ```
 
-and the OGW dataset: J. Moll et al., *Structural Health Monitoring* 18(5–6), 1903–1914, 2019,
+Please also cite the OGW dataset: J. Moll et al., *Structural Health Monitoring* 18(5–6), 1903–1914, 2019,
 [doi:10.1177/1475921718817169](https://doi.org/10.1177/1475921718817169).
 Machine-readable metadata: [CITATION.cff](CITATION.cff).
 

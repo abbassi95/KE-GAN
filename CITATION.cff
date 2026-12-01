@@ -15,16 +15,35 @@ keywords:
   - knowledge-embedded learning
   - CFRP
 preferred-citation:
-  type: thesis
-  title: "Unsupervised damage localization in composite materials using domain adaptation and knowledge-embedded generative adversarial network for data generation"
+  type: article
+  title: "Simulation of damage-induced wave propagation in composites using knowledge-embedded generative adversarial networks for structural health monitoring"
   authors:
     - family-names: Abbassi
       given-names: Abderrahim
-  thesis-type: "Doctoral thesis (Dr.-Ing.)"
-  institution:
-    name: "Gottfried Wilhelm Leibniz Universität Hannover"
-  year: 2025
+    - family-names: Römgens
+      given-names: Niklas
+    - family-names: Grießmann
+      given-names: Tanja
+    - family-names: Rolfes
+      given-names: Raimund
+  journal: "Structural Health Monitoring"
+  volume: 25
+  issue: "6"
+  start: 4397
+  end: 4419
+  year: 2026
+  month: 11
+  doi: "10.1177/14759217251377871"
 references:
+  - type: thesis
+    title: "Unsupervised damage localization in composite materials using domain adaptation and knowledge-embedded generative adversarial network for data generation"
+    authors:
+      - family-names: Abbassi
+        given-names: Abderrahim
+    thesis-type: "Doctoral thesis (Dr.-Ing.)"
+    institution:
+      name: "Gottfried Wilhelm Leibniz Universität Hannover"
+    year: 2025
   - type: article
     title: "Open Guided Waves: online platform for ultrasonic guided wave measurements"
     authors:

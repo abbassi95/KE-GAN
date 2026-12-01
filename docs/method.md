@@ -1,6 +1,7 @@
 # Method: knowledge-embedded GAN (KE-GAN)
 
-This page describes the method as published (thesis, Chapters 2.3 and 6). Known differences between
+This page describes the method as published (Abbassi et al., Structural Health Monitoring 2026; thesis,
+Chapters 2.3 and 6). Known differences between
 the description and the original code are listed in [reproduction_notes.md](reproduction_notes.md).
 
 ## Idea
