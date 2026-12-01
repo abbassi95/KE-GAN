@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it and the publication below."
+title: "KE-GAN: knowledge-embedded generative adversarial network for guided-wave data generation"
+type: software
+authors:
+  - family-names: Abbassi
+    given-names: Abderrahim
+version: 0.1.0
+date-released: "2026-12-01"
+license: MIT
+keywords:
+  - structural health monitoring
+  - guided waves
+  - generative adversarial network
+  - knowledge-embedded learning
+  - CFRP
+preferred-citation:
+  type: thesis
+  title: "Unsupervised damage localization in composite materials using domain adaptation and knowledge-embedded generative adversarial network for data generation"
+  authors:
+    - family-names: Abbassi
+      given-names: Abderrahim
+  thesis-type: "Doctoral thesis (Dr.-Ing.)"
+  institution:
+    name: "Gottfried Wilhelm Leibniz Universität Hannover"
+  year: 2025
+references:
+  - type: article
+    title: "Open Guided Waves: online platform for ultrasonic guided wave measurements"
+    authors:
+      - family-names: Moll
+        given-names: J.
+      - family-names: Kathol
+        given-names: J.
+      - family-names: Fritzen
+        given-names: C.-P.
+      - family-names: Moix-Bonet
+        given-names: M.
+      - family-names: Rennoch
+        given-names: M.
+      - family-names: Koerdt
+        given-names: M.
+      - family-names: Herrmann
+        given-names: A.
+      - family-names: Sause
+        given-names: M.
+      - family-names: Bach
+        given-names: M.
+    journal: "Structural Health Monitoring"
+    volume: 18
+    issue: "5-6"
+    start: 1903
+    end: 1914
+    year: 2019
+    doi: "10.1177/1475921718817169"
