@@ -47,13 +47,13 @@ The data are not included in this repository; see [docs/DATA.md](docs/DATA.md).
 ## Installation
 
 ```bash
-git clone https://github.com/abbassi95/ke-gan.git
-cd ke-gan
+git clone https://github.com/abbassi95/KE-GAN.git
+cd KE-GAN
 pip install -e ".[dev]"
 ```
 
 Reading the original TensorFlow checkpoints additionally requires `pip install -e ".[legacy]"`.
-The trained models are available as [release assets](https://github.com/abbassi95/ke-gan/releases/latest)
+The trained models are available as [release assets](https://github.com/abbassi95/KE-GAN/releases/latest)
 and are expected in `./weights` (or in the folder given by `KEGAN_WEIGHTS_DIR`).
 
 ## Usage
