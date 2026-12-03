@@ -101,4 +101,4 @@ def test_short_training_run(tmp_path):
     cfg = T.Config(name="t", phase1_epochs=1, phase2_epochs=2, eval_every=1, n_val_positions=100)
     s = T.Trainer(cfg, intact, seed=0, out_dir=tmp_path, device="cpu").fit()
     assert (tmp_path / "G_selected.pt").exists() and (tmp_path / "run.json").exists()
-    assert s["alpha"] > 0 and len(s["evals"]) == 2
+    assert s["alpha"] > 0 and len([e for e in s["evals"] if e["phase"] == 2]) == 2

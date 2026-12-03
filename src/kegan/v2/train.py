@@ -145,7 +145,7 @@ class Trainer:
         return {"d": loss_d.item(), "g_adv": loss_adv.item(), "cond": loss_cond.item()}
 
     @torch.no_grad()
-    def evaluate(self, epoch: int) -> dict:
+    def evaluate(self, epoch: int, phase: int = 2) -> dict:
         self.G.eval()
         cond, realism = [], []
         for s in range(0, len(self.val_pos), 100):
@@ -157,7 +157,8 @@ class Trainer:
                 xn = x.cpu().numpy().astype(float)
                 realism += [np.mean([np.mean((xi - h) ** 2) for h in self.held]) for xi in xn]
         self.G.train()
-        r = {"epoch": epoch, "val_condition": sum(cond) / len(self.val_pos), "realism": float(np.mean(realism)) / self.bb}
+        r = {"epoch": epoch, "phase": phase, "val_condition": sum(cond) / len(self.val_pos),
+             "realism": float(np.mean(realism)) / self.bb}
         self.evals.append(r)
         return r
 
@@ -170,6 +171,8 @@ class Trainer:
             self.rng.shuffle(idx)
             logs = [self.step(self.train_x[idx[i:i + cfg.batch_size]], phase) for i in range(0, len(idx), cfg.batch_size)]
             self.history.append({"epoch": epoch, "phase": phase, **{k: float(np.mean([log[k] for log in logs])) for k in logs[0]}})
+            if phase == 1 and epoch % cfg.eval_every == 0:
+                self.evaluate(epoch, phase=1)          # monitoring only, never selected
             if phase == 2 and (epoch - cfg.phase1_epochs) % cfg.eval_every == 0:
                 self.evaluate(epoch)
                 torch.save(self.G.state_dict(), self.out / f"G_{epoch:05d}.pt")
@@ -185,10 +188,11 @@ class Trainer:
 
     def select(self) -> dict:
         """Lowest validation condition loss among checkpoints with realism <= limit (else the most realistic one)."""
-        ok = [e for e in self.evals if e["realism"] <= self.cfg.realism_limit]
+        evals = [e for e in self.evals if e["phase"] == 2]
+        ok = [e for e in evals if e["realism"] <= self.cfg.realism_limit]
         if ok:
             return {**min(ok, key=lambda e: e["val_condition"]), "rule": "realism ok, lowest condition loss"}
-        return {**min(self.evals, key=lambda e: e["realism"]), "rule": "no checkpoint met the realism limit"}
+        return {**min(evals, key=lambda e: e["realism"]), "rule": "no checkpoint met the realism limit"}
 
 
 def load_generator(run_dir: str | Path, device: str = "cpu"):
