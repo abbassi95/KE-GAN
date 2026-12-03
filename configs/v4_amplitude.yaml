@@ -1,0 +1,5 @@
+name: v4_amplitude
+residual: true
+condition: matched
+amplitude: spreading
+velocity: constant

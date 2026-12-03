@@ -1,0 +1,5 @@
+name: v1_paper_fixed
+residual: false
+condition: difargmax
+amplitude: none
+velocity: constant

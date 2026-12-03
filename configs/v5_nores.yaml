@@ -1,0 +1,5 @@
+name: v5_nores
+residual: false
+condition: matched
+amplitude: spreading
+velocity: calibrated

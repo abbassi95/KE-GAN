@@ -22,3 +22,6 @@ analysis/
 
 # generated outputs
 results/
+
+# training runs
+runs/

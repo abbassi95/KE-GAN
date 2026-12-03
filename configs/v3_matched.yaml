@@ -1,0 +1,5 @@
+name: v3_matched
+residual: true
+condition: matched
+amplitude: uniform
+velocity: constant
