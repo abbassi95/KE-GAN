@@ -102,3 +102,15 @@ def test_short_training_run(tmp_path):
     s = T.Trainer(cfg, intact, seed=0, out_dir=tmp_path, device="cpu").fit()
     assert (tmp_path / "G_selected.pt").exists() and (tmp_path / "run.json").exists()
     assert s["alpha"] > 0 and len([e for e in s["evals"] if e["phase"] == 2]) == 2
+
+
+def test_shared_phase1_gives_same_result_as_full_run(tmp_path):
+    rng = np.random.default_rng(1)
+    t = np.arange(432.0)[:, None]
+    base = 0.3 * _packet(t, 11.0) + _packet(t, np.full(36, 150.0))
+    intact = (base[None] + 0.01 * rng.standard_normal((60, 432, 36))).astype(np.float32)
+    cfg = T.Config(name="t", phase1_epochs=2, phase2_epochs=2, eval_every=5, n_val_positions=100)
+    a = T.Trainer(cfg, intact, seed=3, out_dir=tmp_path / "a", device="cpu").fit(phase1_to=tmp_path / "p1.pt")
+    b = T.Trainer(cfg, intact, seed=3, out_dir=tmp_path / "b", device="cpu").fit(phase1_from=tmp_path / "p1.pt")
+    assert a["history"][-1] == pytest.approx(b["history"][-1], rel=1e-3)   # identical up to float reduction order
+    assert [e["epoch"] for e in b["evals"] if e["phase"] == 2] == [4]  # last epoch always evaluated

@@ -163,19 +163,46 @@ class Trainer:
         self.evals.append(r)
         return r
 
-    def fit(self) -> dict:
+    def _log_evals(self):
+        with open(self.out / "evals.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(self.evals[-1]) + "\n")
+
+    def save_phase1(self, path):
+        torch.save({"G": self.G.state_dict(), "D": self.D.state_dict(), "opt_g": self.opt_g.state_dict(),
+                    "opt_d": self.opt_d.state_dict(), "rng": self.rng.bit_generator.state,
+                    "torch_rng": torch.get_rng_state(), "history": self.history, "evals": self.evals}, path)
+
+    def load_phase1(self, path):
+        s = torch.load(path, map_location=self.dev, weights_only=False)
+        self.G.load_state_dict(s["G"]); self.D.load_state_dict(s["D"])
+        self.opt_g.load_state_dict(s["opt_g"]); self.opt_d.load_state_dict(s["opt_d"])
+        self.rng.bit_generator.state = s["rng"]
+        torch.set_rng_state(s["torch_rng"])
+        self.history, self.evals = list(s["history"]), list(s["evals"])
+
+    def fit(self, phase1_from=None, phase1_to=None) -> dict:
+        """Train both phases. phase1_from: start phase 2 from a saved phase-1 state (identical phase 1 is shared
+        between variants that differ only in phase 2); phase1_to: save the state at the end of phase 1."""
         cfg, t_start = self.cfg, time.time()
         idx = np.arange(len(self.train_x))
         total = cfg.phase1_epochs + cfg.phase2_epochs
-        for epoch in range(1, total + 1):
+        first = 1
+        if phase1_from is not None:
+            self.load_phase1(phase1_from)
+            first = cfg.phase1_epochs + 1
+        for epoch in range(first, total + 1):
             phase = 1 if epoch <= cfg.phase1_epochs else 2
             self.rng.shuffle(idx)
             logs = [self.step(self.train_x[idx[i:i + cfg.batch_size]], phase) for i in range(0, len(idx), cfg.batch_size)]
             self.history.append({"epoch": epoch, "phase": phase, **{k: float(np.mean([log[k] for log in logs])) for k in logs[0]}})
-            if phase == 1 and epoch % cfg.eval_every == 0:
+            if phase == 1 and (epoch % cfg.eval_every == 0 or epoch == cfg.phase1_epochs):
                 self.evaluate(epoch, phase=1)          # monitoring only, never selected
-            if phase == 2 and (epoch - cfg.phase1_epochs) % cfg.eval_every == 0:
+                self._log_evals()
+            if phase == 1 and epoch == cfg.phase1_epochs and phase1_to is not None:
+                self.save_phase1(phase1_to)
+            if phase == 2 and ((epoch - cfg.phase1_epochs) % cfg.eval_every == 0 or epoch == total):
                 self.evaluate(epoch)
+                self._log_evals()
                 torch.save(self.G.state_dict(), self.out / f"G_{epoch:05d}.pt")
         sel = self.select()
         for p in self.out.glob("G_*.pt"):
