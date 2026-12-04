@@ -170,14 +170,18 @@ class Trainer:
     def save_phase1(self, path):
         torch.save({"G": self.G.state_dict(), "D": self.D.state_dict(), "opt_g": self.opt_g.state_dict(),
                     "opt_d": self.opt_d.state_dict(), "rng": self.rng.bit_generator.state,
-                    "torch_rng": torch.get_rng_state(), "history": self.history, "evals": self.evals}, path)
+                    "torch_rng": torch.get_rng_state(),
+                    "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
+                    "history": self.history, "evals": self.evals}, path)
 
     def load_phase1(self, path):
         s = torch.load(path, map_location=self.dev, weights_only=False)
         self.G.load_state_dict(s["G"]); self.D.load_state_dict(s["D"])
         self.opt_g.load_state_dict(s["opt_g"]); self.opt_d.load_state_dict(s["opt_d"])
         self.rng.bit_generator.state = s["rng"]
-        torch.set_rng_state(s["torch_rng"])
+        torch.set_rng_state(s["torch_rng"].cpu().to(torch.uint8))
+        if s.get("cuda_rng") is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all([t.cpu().to(torch.uint8) for t in s["cuda_rng"]])
         self.history, self.evals = list(s["history"]), list(s["evals"])
 
     def fit(self, phase1_from=None, phase1_to=None) -> dict:
