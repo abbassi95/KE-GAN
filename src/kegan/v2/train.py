@@ -221,13 +221,19 @@ class Trainer:
         (self.out / "run.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
         return summary
 
+    def realism_limit(self) -> float:
+        """realism_limit times the realism reached at the end of phase 1 (at least realism_limit itself)."""
+        ph1 = [e["realism"] for e in self.evals if e["phase"] == 1]
+        return self.cfg.realism_limit * max(1.0, ph1[-1] if ph1 else 1.0)
+
     def select(self) -> dict:
         """Lowest validation condition loss among checkpoints with realism <= limit (else the most realistic one)."""
         evals = [e for e in self.evals if e["phase"] == 2]
-        ok = [e for e in evals if e["realism"] <= self.cfg.realism_limit]
+        ok = [e for e in evals if e["realism"] <= self.realism_limit()]
+        lim = self.realism_limit()
         if ok:
-            return {**min(ok, key=lambda e: e["val_condition"]), "rule": "realism ok, lowest condition loss"}
-        return {**min(evals, key=lambda e: e["realism"]), "rule": "no checkpoint met the realism limit"}
+            return {**min(ok, key=lambda e: e["val_condition"]), "rule": "realism ok, lowest condition loss", "realism_limit": lim}
+        return {**min(evals, key=lambda e: e["realism"]), "rule": "no checkpoint met the realism limit", "realism_limit": lim}
 
 
 def load_generator(run_dir: str | Path, device: str = "cpu"):

@@ -63,7 +63,7 @@ def main():
         choice = root / name / "alpha.json"
         if not choice.exists():   # alpha search on seed 0, unsupervised criterion
             res = [(f, train(cfg_for(name, f), 0, root / "_alpha" / f"{name}_x{f:g}")["selected"]) for f in FACTORS]
-            ok = [r for r in res if r[1]["realism"] <= cfg_for(name).realism_limit]
+            ok = [r for r in res if r[1]["realism"] <= r[1]["realism_limit"]]
             best = min(ok, key=lambda r: r[1]["val_condition"]) if ok else min(res, key=lambda r: r[1]["realism"])
             (root / name).mkdir(parents=True, exist_ok=True)
             choice.write_text(json.dumps({"alpha_factor": best[0], "candidates": res}, indent=1))

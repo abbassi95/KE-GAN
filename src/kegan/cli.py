@@ -122,7 +122,7 @@ def _cmd_alpha_search(a):
         cfg = Config.load(a.config, alpha_factor=f, **_overrides(a))
         s = _train_one(cfg, 0, Path(a.runs_dir) / "_alpha" / f"{base.name}_x{f:g}")
         results.append((f, s["selected"]))
-    ok = [r for r in results if r[1]["realism"] <= base.realism_limit]
+    ok = [r for r in results if r[1]["realism"] <= r[1]["realism_limit"]]
     best = min(ok or results, key=lambda r: r[1]["val_condition"] if ok else r[1]["realism"])
     root.mkdir(parents=True, exist_ok=True)
     (root / "alpha.json").write_text(json.dumps({"alpha_factor": best[0], "candidates": results}, indent=1))

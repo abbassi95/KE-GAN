@@ -258,3 +258,26 @@ to 3 for the ablation variants V1 to V4, and this is noted in the change log.
   For the same reason, arrival times picked on the measured signatures were replaced by the share of
   matched-filter energy in the arrival window: on paths close to the damage, the first packet of the
   signature is the change of the direct wave, not the scattered wave, so the picking was ambiguous.
+
+- 2026-12-05, pilot on intact data only (section 7), before the main runs. Phase 1 of V1 was run with
+  four settings; realism is the MSE to held-out intact measurements relative to the
+  measurement-to-measurement MSE.
+  learning rate 1e-4, discriminator every step: about 130 after 3000 epochs, no progress.
+  learning rate 1e-5, discriminator every step: 28 after 3000 epochs, levels off at 14.5 by epoch 15000;
+  the error is almost entirely a wrong mean signal (16 of 17), not the spread.
+  learning rate 1e-4, discriminator every third epoch: unstable (27 to 119).
+  learning rate 1e-5, discriminator every third epoch: minimum of about 4.1 to 4.4 between epochs 6000 and
+  8500, slightly worse afterwards (5.3 at 15000).
+  Decisions: learning rate 1e-5 and the discriminator updated every third epoch, as described in the
+  thesis, for all variants; phase 1 has 8000 epochs and phase 2 1500 epochs. A run takes about 22 minutes,
+  so all variants keep 5 seeds.
+  The full-signal generators cannot reach the realism limit of 1.5 (their phase 1 ends near 4). To keep the
+  purpose of the limit, which is that phase 2 must not give up the realism reached in phase 1, the limit is
+  now 1.5 times the realism at the end of phase 1, and at least 1.5. For the residual variants (phase-1
+  realism about 1) this is the original limit.
+  Phase 1 is computed once per seed for each group of variants that are identical during phase 1 (same
+  generator and the same condition inputs; with alpha = 0 the condition loss has no effect): V1; V2, V3
+  and V4; V5; V5-noRes. A test checks that a run continued from a saved phase-1 state matches an
+  uninterrupted run up to floating-point rounding.
+  Training speed was doubled by making the crop after the transposed convolutions contiguous (the outputs
+  are unchanged).
