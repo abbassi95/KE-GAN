@@ -3,3 +3,4 @@ residual: true
 condition: matched
 amplitude: spreading
 velocity: constant
+d_every: 3

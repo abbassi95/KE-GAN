@@ -3,3 +3,4 @@ residual: false
 condition: difargmax
 amplitude: none
 velocity: constant
+d_every: 3

@@ -3,3 +3,4 @@ residual: false
 condition: matched
 amplitude: spreading
 velocity: calibrated
+d_every: 3

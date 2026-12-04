@@ -39,6 +39,7 @@ class Config:
     n_train: int = 50
     n_val_positions: int = 1000
     realism_limit: float = 1.5
+    d_every: int = 1               # train the discriminator only every d_every-th epoch (thesis: 3)
 
     @classmethod
     def load(cls, path, **overrides) -> Config:
@@ -123,7 +124,7 @@ class Trainer:
                                    self.cfg.causal_weight, self.cfg.amp_weight)["total"]
 
     # ------------------------------------------------------------------ training
-    def step(self, real: np.ndarray, phase: int) -> dict:
+    def step(self, real: np.ndarray, phase: int, train_d: bool = True) -> dict:
         n = len(real)
         pos = sample_positions(n, self.rng)
         z = self.rng.standard_normal((n, NOISE_DIM)).astype(np.float32)
@@ -134,7 +135,8 @@ class Trainer:
         d_real, d_fake = self.D(real_t, logits=True), self.D(x.detach(), logits=True)
         loss_d = F.binary_cross_entropy_with_logits(d_real, torch.ones_like(d_real)) + \
             F.binary_cross_entropy_with_logits(d_fake, torch.zeros_like(d_fake))
-        self.opt_d.zero_grad(); loss_d.backward(); self.opt_d.step()
+        if train_d:
+            self.opt_d.zero_grad(); loss_d.backward(); self.opt_d.step()
 
         d_fake = self.D(x, logits=True)
         loss_adv = F.binary_cross_entropy_with_logits(d_fake, torch.ones_like(d_fake))
@@ -197,7 +199,8 @@ class Trainer:
         for epoch in range(first, total + 1):
             phase = 1 if epoch <= cfg.phase1_epochs else 2
             self.rng.shuffle(idx)
-            logs = [self.step(self.train_x[idx[i:i + cfg.batch_size]], phase) for i in range(0, len(idx), cfg.batch_size)]
+            train_d = epoch % cfg.d_every == 0
+            logs = [self.step(self.train_x[idx[i:i + cfg.batch_size]], phase, train_d) for i in range(0, len(idx), cfg.batch_size)]
             self.history.append({"epoch": epoch, "phase": phase, **{k: float(np.mean([log[k] for log in logs])) for k in logs[0]}})
             if phase == 1 and (epoch % cfg.eval_every == 0 or epoch == cfg.phase1_epochs):
                 self.evaluate(epoch, phase=1)          # monitoring only, never selected
