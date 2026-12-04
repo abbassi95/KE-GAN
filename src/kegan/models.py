@@ -37,7 +37,7 @@ class _ConvTransposeSame(nn.ConvTranspose2d):
             total = max(k - s, 0)
             crops.append((total // 2, total // 2 + n_in * s))
         (h0, h1), (w0, w1) = crops
-        return y[..., h0:h1, w0:w1]
+        return y[..., h0:h1, w0:w1].contiguous()   # a non-contiguous crop makes the following BatchNorm about 20x slower
 
 
 class _Conv2dSame(nn.Conv2d):

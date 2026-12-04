@@ -86,6 +86,7 @@ class Trainer:
         self.out.mkdir(parents=True, exist_ok=True)
         self.dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         torch.manual_seed(seed)
+        torch.backends.cudnn.benchmark = True
         self.rng = np.random.default_rng(seed)
         self.train_x = intact[:cfg.n_train].astype(np.float32)
         self.held = intact[cfg.n_train:].astype(np.float32)
