@@ -4,6 +4,8 @@ KE-GAN v2 replaces the two-phase model of the paper with a single generator y = 
 trained on intact measurements only. The condition loss is a fixed measurement, not a trained model, and
 the simulator is not used. The discriminator sees intact signals only. The code is in `src/kegan/loop`.
 
+![Method](assets/loop/method_overview.png)
+
 Numbers are means over the 28 damage positions, pooled over 3 seeds per method, with 95 % cluster-bootstrap
 intervals over the seven damage groups. The metrics are the same as in [results_v2.md](results_v2.md).
 
@@ -21,6 +23,8 @@ The second ("packet") projects the change on the direct-wave packet of the band-
 (15-80 kHz, Hann window of +-30 samples) and its Hilbert pair, placed at the time of flight. The loss asks
 that the projection explains the change (shape) and that its energy follows the spreading prior
 (amplitude). With this condition 100 % of the change energy lies in 20-60 kHz in all six runs.
+
+![Matched-filter and packet condition](assets/loop/condition_spike_vs_packet.png)
 
 ## Results
 
@@ -59,6 +63,19 @@ lower the round-trip error with channel noise from 0.86 to about 0.27 noise unit
 
 ![Primary metrics](assets/loop/primary_metrics.png)
 
+The maps below show which paths change for four damages. KE-GAN v2 and R1 pick nearly the same paths.
+Both spread the change over more paths than the measurement, which is why the spatial contrast stays
+below the noise limit.
+
+![Plate energy maps](assets/loop/plate_energy_maps.png)
+
+The first GIF moves the requested damage over the plate, with one held-out intact measurement as input.
+The second steps through the 28 measured damages and compares the measurement, KE-GAN v2 and R1.
+
+![Request sweep](assets/loop/request_sweep.gif)
+
+![Damage positions](assets/loop/damage_positions.gif)
+
 ![Signatures](assets/loop/signatures.png)
 
 ![Training curves](assets/loop/training_curves.png)
@@ -79,6 +96,7 @@ python experiments/train_loop.py name=ploop_s0 seed=0 condition=packet out_init_
 python experiments/train_loop.py name=pnod_s0 seed=0 condition=packet out_init_std=1e-3 variant=nod
 python experiments/eval_loop.py runs/loop/ploop_s0 runs/loop/pnod_s0 --out results/packet
 python experiments/make_loop_figures.py --runs runs/loop/ploop_s0 runs/loop/pnod_s0 --results results/packet --run ploop_s0 --out results/packet/fig
+python experiments/make_loop_explainer.py --results results/packet --run runs/loop/ploop_s1 --spike-run runs/loop/loop_s0 --out results/packet/explain
 ```
 
 Seeds 1 and 2 use `seed=1` and `seed=2`. The matched condition is the default (`condition=matched`).
