@@ -160,6 +160,18 @@ is the level of a physics model without learning that uses the same knowledge (0
 about half of the noise limit (0.57 and 1.03). The results, all figures and the commands to reproduce
 them are in [docs/results_loop.md](docs/results_loop.md).
 
+A follow-up adds forward scattering to the condition: the scattered energy on a path is larger when the
+path continues in the direction of the incoming wave. The animation shows which paths the generator
+changes during training, for the baseline condition and with this factor, at four damages of the test
+groups (no parameter was chosen on them). On the test damages the spatial contrast rises by 0.04 in band (interval -0.02 to
++0.10) and by 0.05 in the full band (+0.01 to +0.09). Other candidates (dispersion, edge reflections,
+ringing) did not help, and about 40 % of the measured signature, which arrives after the first scattered
+packet, is still not generated. Details are in [docs/results_conditions.md](docs/results_conditions.md).
+
+<p align="center">
+  <img src="docs/assets/loop/progression_maps.gif" width="880" alt="Per-path energy of the generated change during training, baseline and with directivity">
+</p>
+
 ## Reproducing the results
 
 ```bash

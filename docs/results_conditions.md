@@ -67,7 +67,13 @@ Every model reproduces the first scattered packet only. About 40 % of the in-ban
 more samples after the time of flight, and none of the tested conditions describes it. The envelope contrast stays
 at 0.28 against a noise limit of 0.54.
 
-Training progression for damage D13, full model with A1 and the A0 baseline:
+Training progression of the full model, one seed each, with the measured result for comparison:
+
+![Per-path energy during training](assets/loop/progression_maps.gif)
+
+![Waveform and rank correlation during training](assets/loop/progression_waveform.gif)
+
+The same progression as still images, damage D13:
 
 ![Training progression, A1](assets/loop/conditions_progression_A1.png)
 
@@ -82,6 +88,7 @@ python experiments/train_loop.py name=B1_cal_nod_s0 seed=0 variant=nod condition
 python experiments/eval_split.py runs/overnight/A1_dir2_nod_s0 runs/overnight/A1_dir2_nod_s1 runs/overnight/A1_dir2_nod_s2
 python experiments/eval_split.py runs/overnight/A1_dir2_loop_s0 runs/overnight/A1_dir2_loop_s1 runs/overnight/A1_dir2_loop_s2 --baseline ploop
 python experiments/plot_snapshots.py --runs runs/overnight/A1_dir2_loop_s0 --final A0_base_nod_s0 A1_dir2_nod_s0 A1_dir2_loop_s0
+python experiments/make_progression_gifs.py --a runs/overnight/A0_base_loop_s0 --b runs/overnight/A1_dir2_loop_s0
 ```
 
 The baselines use the same commands without `directivity` (A0) or the ploop runs of
