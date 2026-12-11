@@ -1,0 +1,6 @@
+name: v2_residual
+residual: true
+condition: difargmax
+amplitude: none
+velocity: constant
+d_every: 3

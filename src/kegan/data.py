@@ -132,3 +132,13 @@ def load_ogw40(data_dir: str | os.PathLike | None = None, cache_dir: str | os.Pa
     cache.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(cache, healthy=data.healthy, damaged=data.damaged, healthy_rebinned=data.healthy_rebinned)
     return data
+
+
+def load_intact40(cache_dir: str | os.PathLike | None = None) -> np.ndarray:
+    """Intact-state signals (60, 432, 36) only. Reads nothing but the 'healthy' array of the cache, so that
+    training code cannot see damaged-state data. Run ``kegan prepare-data`` first."""
+    cache = resolve_cache_dir(cache_dir) / "ogw1_f40_432.npz"
+    if not cache.exists():
+        raise FileNotFoundError(f"{cache} not found; run `kegan prepare-data` first")
+    with np.load(cache) as z:
+        return z["healthy"]

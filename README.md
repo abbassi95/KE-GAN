@@ -135,6 +135,43 @@ reported in [docs/evaluation.md](docs/evaluation.md). Differences between the pa
 training code that were found while porting it are listed in
 [docs/reproduction_notes.md](docs/reproduction_notes.md).
 
+## KE-GAN v2
+
+KE-GAN v2 is a new version on this branch. One generator y = G(x, c) takes an intact measurement x and
+a requested damage position c and returns the signal with the damage. It is trained on the intact
+measurements only. The condition loss is a fixed rule computed from intact data: the change must be a
+copy of the direct-wave packet of the path, placed at the time of flight via the damage, with an energy
+from geometric spreading. The discriminator sees intact signals only, and the simulator is not used.
+
+<p align="center">
+  <img src="docs/assets/loop/method_overview.png" width="880" alt="KE-GAN v2 method">
+</p>
+
+The animation moves the requested damage over the plate. The generated change follows the time of
+flight on every path.
+
+<p align="center">
+  <img src="docs/assets/loop/request_sweep.gif" width="880" alt="Generated change for a damage request moving over the plate">
+</p>
+
+In the excitation band (15-80 kHz), KE-GAN v2 reaches an envelope contrast of 0.29 and a spatial
+contrast of 0.73 over the 28 measured damages, against 0.07 and 0.08 for the published TOF model. This
+is the level of a physics model without learning that uses the same knowledge (0.29 and 0.73), and
+about half of the noise limit (0.57 and 1.03). The results, all figures and the commands to reproduce
+them are in [docs/results_loop.md](docs/results_loop.md).
+
+A follow-up adds forward scattering to the condition: the scattered energy on a path is larger when the
+path continues in the direction of the incoming wave. The animation shows which paths the generator
+changes during training, for the baseline condition and with this factor, at four damages of the test
+groups (no parameter was chosen on them). On the test damages the spatial contrast rises by 0.04 in band (interval -0.02 to
++0.10) and by 0.05 in the full band (+0.01 to +0.09). Other candidates (dispersion, edge reflections,
+ringing) did not help, and about 40 % of the measured signature, which arrives after the first scattered
+packet, is still not generated. Details are in [docs/results_conditions.md](docs/results_conditions.md).
+
+<p align="center">
+  <img src="docs/assets/loop/progression_maps.gif" width="880" alt="Per-path energy of the generated change during training, baseline and with directivity">
+</p>
+
 ## Reproducing the results
 
 ```bash
@@ -164,6 +201,8 @@ src/kegan/
     legacy.py        loading of the original checkpoints
     evaluation.py    metrics and reference methods
     viz/             animations
+    v2/              knowledge, metrics and reference methods used by KE-GAN v2
+    loop/            KE-GAN v2: generator, packet condition, training
 docs/                method, data, evaluation, notes on the original code
 tests/
 ```

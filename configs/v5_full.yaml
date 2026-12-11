@@ -1,0 +1,6 @@
+name: v5_full
+residual: true
+condition: matched
+amplitude: spreading
+velocity: calibrated
+d_every: 3
