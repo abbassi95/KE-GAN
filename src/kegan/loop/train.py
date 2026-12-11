@@ -30,6 +30,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+from ..geometry import ACTUATORS, DAMAGE_POSITIONS, PATHS, SENSORS
 from ..models import Discriminator
 from ..v2.knowledge import calibrate_velocity, direct_wave_times, sample_positions, spreading_weights
 from ..v2.ops import direct_wave_energy, window_energy
@@ -37,6 +38,20 @@ from .model import LoopGenerator, condition_features
 from .packet import band_share, make_templates, packet_terms, place
 
 N_TRAIN = 50
+# Fixed set saved by Snapshots: held-out intact inputs (index into measurements 50..59) and requests (intact, then one
+# measured damage position per group). Only the positions are used, never the damaged measurements.
+SNAP_INPUTS = (0, 3, 7)
+SNAP_DAMAGES = (0, 5, 9, 12, 18, 21, 26)
+
+
+def forward_lobe(positions) -> np.ndarray:
+    """(1 + cos theta) / 2 per path (n, 36), theta the angle between actuator -> damage and damage -> sensor."""
+    p = np.atleast_2d(np.asarray(positions, float))[:, None]
+    a = np.array([ACTUATORS[i - 1] for i, _ in PATHS])
+    s = np.array([SENSORS[j - 7] for _, j in PATHS])
+    u = (p - a) / np.linalg.norm(p - a, axis=-1, keepdims=True)
+    v = (s - p) / np.linalg.norm(s - p, axis=-1, keepdims=True)
+    return (1 + (u * v).sum(-1)) / 2
 
 
 @dataclass
@@ -75,6 +90,8 @@ class Config:
     select_from: int = 2000        # selection: lowest val_cond_loss from here, stop after `patience` evals without a new one
     patience: int = 8
     out_dir: str = "runs/loop"
+    snap_every: int = 0            # save G_ema outputs for a fixed set of inputs and requests every n iterations (0: off)
+    directivity: float = 0.0       # exponent n of the forward-scattering factor ((1 + cos theta) / 2)^n on the target energy
     extra: dict = field(default_factory=dict)
 
     @classmethod
@@ -105,6 +122,7 @@ class Setup:
         _, direct = direct_wave_times(tr)
         self.e_direct = direct_wave_energy(trn.mean(0), direct, cfg.half_width)
         self.kappa = cfg.kappa
+        self.directivity = cfg.directivity
         tp = make_templates(trn.mean(0), direct)
         self.e_packet = float((tp["packets"].astype(float) ** 2).sum(1).mean())
         self.packets, self.offset = torch.as_tensor(tp["packets"]), torch.as_tensor(tp["offset"])
@@ -113,19 +131,23 @@ class Setup:
         self.packets, self.offset = self.packets.to(device), self.offset.to(device)
         return self
 
+    def weights(self, positions):
+        w = spreading_weights(positions)
+        return w * forward_lobe(positions) ** self.directivity if self.directivity else w
+
     def packet_target(self, positions):
-        return self.kappa * self.e_packet * spreading_weights(positions)
+        return self.kappa * self.e_packet * self.weights(positions)
 
     def tof(self, positions):
         return self.velocity.tof(positions)
 
     def target_energy(self, positions):
-        return self.kappa * self.e_direct * spreading_weights(positions)
+        return self.kappa * self.e_direct * self.weights(positions)
 
     def state(self) -> dict:
         return {"scale": self.scale, "noise_unit": self.noise_unit, "clip": self.clip,
                 "path_rms": self.path_rms.tolist(), "e_direct": self.e_direct,
-                "e_packet": self.e_packet, "velocity": {"t0": self.velocity.t0, "coef": self.velocity.coef.tolist()}}
+                "e_packet": self.e_packet, "directivity": self.directivity, "velocity": {"t0": self.velocity.t0, "coef": self.velocity.coef.tolist()}}
 
 
 class Requests:
@@ -348,6 +370,32 @@ class Validation:
         return out
 
 
+class Snapshots:
+    """G_ema outputs (volts, float16) for SNAP_INPUTS x (intact request + SNAP_DAMAGES), saved to run_dir/snapshots."""
+
+    def __init__(self, held: torch.Tensor, setup: Setup, run_dir: Path, device):
+        self.dir = run_dir / "snapshots"
+        self.dir.mkdir(exist_ok=True)
+        pos = np.vstack([np.zeros((1, 2)), DAMAGE_POSITIONS[list(SNAP_DAMAGES)]])
+        req_i, inp_i = np.meshgrid(np.arange(len(pos)), np.arange(len(SNAP_INPUTS)), indexing="ij")
+        req_i, inp_i = req_i.ravel(), inp_i.ravel()
+        self.x = held[torch.as_tensor(np.array(SNAP_INPUTS)[inp_i], device=device)]
+        self.req = Requests(setup, pos[req_i], req_i > 0, device)
+        self.scale = setup.scale
+        np.savez_compressed(self.dir / "inputs.npz", x=(self.x.cpu().numpy() * self.scale).astype(np.float32),
+                            positions=pos[req_i], damaged=req_i > 0, tof=setup.tof(pos[req_i]),
+                            input_index=np.array(SNAP_INPUTS)[inp_i] + N_TRAIN,
+                            damage_index=np.r_[-1, SNAP_DAMAGES][req_i])
+
+    @torch.no_grad()
+    def __call__(self, G, it: int):
+        was = G.training
+        G.eval()
+        y = G(self.x, self.req.feats).cpu().numpy() * self.scale
+        G.train(was)
+        np.savez_compressed(self.dir / f"iter_{it:05d}.npz", y=y.astype(np.float16))
+
+
 def train(cfg: Config, intact: np.ndarray, device: str | None = None) -> Path:
     """Train on the intact measurements (60, 432, 36) in volts; the first 50 for training, the rest for validation."""
     dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
@@ -365,6 +413,9 @@ def train(cfg: Config, intact: np.ndarray, device: str | None = None) -> Path:
 
     G = LoopGenerator(out_init_std=cfg.out_init_std).to(dev)
     G_ema = copy.deepcopy(G).eval().requires_grad_(False)
+    snaps = Snapshots(held, setup, run_dir, dev) if cfg.snap_every else None
+    if snaps:
+        snaps(G_ema, 0)
     opt = torch.optim.Adam(G.parameters(), lr=cfg.lr, betas=cfg.betas)
     D = opt_d = None
     if cfg.variant == "loop":
@@ -405,6 +456,8 @@ def train(cfg: Config, intact: np.ndarray, device: str | None = None) -> Path:
             rec = {"iter": it, "sec": round(time.time() - t0, 1), **{k: float(np.mean(v)) for k, v in acc.items()},
                    **val(G_ema, D, sigma)}
             acc = {}
+            if snaps and (it % cfg.snap_every == 0 or it == cfg.iters):
+                snaps(G_ema, it)
             fails = health(rec, cfg)
             new_best, select_stop = update_selection(sel, rec, cfg)
             rec["selected_iter"] = sel["best_iter"]

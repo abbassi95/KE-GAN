@@ -9,6 +9,9 @@ the simulator is not used. The discriminator sees intact signals only. The code 
 Numbers are means over the 28 damage positions, pooled over 3 seeds per method, with 95 % cluster-bootstrap
 intervals over the seven damage groups. The metrics are the same as in [results_v2.md](results_v2.md).
 
+A follow-up that adds a forward-scattering factor to the condition, with a dev/test split of the damage
+groups, is in [results_conditions.md](results_conditions.md).
+
 ## Conditions
 
 Two condition losses were trained.
